@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Mocha palette: warm, low-blue light theme for evening listening.
+         The keys must match the other Colors.*.xaml files and the strings in ThemePalette. -->
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#F4EDE3" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFCF7" />
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#EDE2D3" />
+    <SolidColorBrush x:Key="SurfacePressedBrush" Color="#E0D2BF" />
+    <LinearGradientBrush x:Key="WindowGradientBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+        <GradientStop Color="#FBF5EC" Offset="0" />
+        <GradientStop Color="#F2E9DC" Offset="0.6" />
+        <GradientStop Color="#EADFCF" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="SurfaceGradientBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+        <GradientStop Color="#FFFDF9" Offset="0" />
+        <GradientStop Color="#FBF5EB" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#FFFEFB" />
+    <SolidColorBrush x:Key="HairlineBrush" Color="#242B2118" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#B4762A" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#C98A3D" />
+    <SolidColorBrush x:Key="TextBrush" Color="#2B2118" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#6E6255" />
+    <SolidColorBrush x:Key="TrackBrush" Color="#33000000" />
+    <SolidColorBrush x:Key="ErrorBrush" Color="#B93A2E" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="OverlayBarBrush" Color="#E6FBF6EE" />
+
+</ResourceDictionary>

@@ -1,0 +1,48 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+
+      - name: Build
+        run: dotnet build VelaMedia.sln -c Release
+
+      - name: Test
+        run: dotnet test tests/VelaMedia.Core.Tests -c Release --no-build
+
+  package:
+    runs-on: windows-latest
+    needs: build
+    strategy:
+      matrix:
+        runtime: [win-x64, win-arm64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+
+      - name: Package
+        run: powershell -ExecutionPolicy Bypass -File tools/package.ps1 -Runtime ${{ matrix.runtime }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VELA-Media-${{ matrix.runtime }}
+          path: dist/*.zip
+          if-no-files-found: error

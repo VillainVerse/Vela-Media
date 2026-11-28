@@ -1,0 +1,37 @@
+namespace VelaMedia.Core.Input;
+
+/// <summary>User-triggerable actions, decoupled from the keys or buttons bound to them.</summary>
+public enum PlayerCommand
+{
+    OpenFile,
+    TogglePlayPause,
+    Stop,
+    SeekForward,
+    SeekBackward,
+    SeekForwardLarge,
+    SeekBackwardLarge,
+    VolumeUp,
+    VolumeDown,
+    ToggleMute,
+    ToggleFullscreen,
+    ExitFullscreen,
+    Next,
+    Previous,
+    ToggleShuffle,
+    CycleRepeat,
+    ToggleQueue,
+    CycleAudioTrack,
+    CycleSubtitleTrack,
+    SpeedUp,
+    SpeedDown,
+    ResetSpeed,
+    AudioDelayUp,
+    AudioDelayDown,
+    SubtitleDelayUp,
+    SubtitleDelayDown,
+    TakeScreenshot,
+    ToggleMiniPlayer,
+    ToggleLibrary,
+    CycleVisualizer,
+    ToggleAudioOnly,
+}

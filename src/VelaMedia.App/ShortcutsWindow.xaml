@@ -1,0 +1,90 @@
+<Window x:Class="VelaMedia.App.ShortcutsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Shortcuts - VELA-Media"
+        Width="580" Height="660" MinWidth="480" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource WindowGradientBrush}"
+        PreviewKeyDown="OnPreviewKeyDown">
+    <Window.Resources>
+        <Style x:Key="KeyCap" TargetType="Border">
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinWidth" Value="100" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1,1,1,2" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="24,22,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Border Style="{StaticResource DialogAccentRule}" />
+
+        <StackPanel Margin="0,0,0,14">
+            <TextBlock Style="{StaticResource OverlineText}" Text="CONTROL ROOM" />
+            <TextBlock Style="{StaticResource DisplayText}" Text="Keyboard shortcuts" FontSize="26" LineHeight="32"
+                       Margin="0,2,0,0" />
+            <TextBlock x:Name="HintText" Style="{StaticResource MutedText}" Margin="0,6,0,0" TextWrapping="Wrap"
+                       Text="Click Change, press the new key, then Apply. Esc cancels." />
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="8">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="4">
+                <ItemsControl x:Name="ShortcutItems">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border CornerRadius="8" Background="Transparent" Padding="4,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid Height="42">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource BaseText}" Text="{Binding Label}" VerticalAlignment="Center"
+                                               Margin="8,0" TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="1" Style="{StaticResource KeyCap}">
+                                        <TextBlock Style="{StaticResource BaseText}" Text="{Binding Display}" FontSize="12"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   HorizontalAlignment="Center" />
+                                    </Border>
+                                    <Button Grid.Column="2" Style="{StaticResource TextLinkButton}" Content="Change" Margin="14,0,8,0"
+                                            Command="{Binding ChangeCommand}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <TextBlock x:Name="StatusText" Grid.Row="2" Style="{StaticResource MutedText}" Margin="2,10,0,0"
+                   TextWrapping="Wrap" Visibility="Collapsed" />
+
+        <DockPanel Grid.Row="3" Margin="0,16,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Left" Style="{StaticResource DialogButton}" Content="Reset all"
+                    Click="Reset_Click" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Style="{StaticResource DialogButton}" Content="Close" IsCancel="True" Click="Close_Click" />
+                <Button x:Name="ApplyButton" Style="{StaticResource DialogPrimaryButton}" Content="Apply" Margin="10,0,0,0"
+                        IsDefault="True" IsEnabled="False" Click="Apply_Click" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

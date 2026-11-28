@@ -1,0 +1,743 @@
+﻿<Window x:Class="VelaMedia.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+        xmlns:vm="clr-namespace:VelaMedia.App.ViewModels"
+        xmlns:conv="clr-namespace:VelaMedia.App.Converters"
+        xmlns:controls="clr-namespace:VelaMedia.App.Controls"
+        xmlns:input="clr-namespace:VelaMedia.App.Input"
+        xmlns:core="clr-namespace:VelaMedia.Core.Input;assembly=VelaMedia.Core"
+        xmlns:playlist="clr-namespace:VelaMedia.Core.Playlist;assembly=VelaMedia.Core"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        Title="{Binding WindowTitle}"
+        Width="1100" Height="680" MinWidth="840" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Style="{StaticResource MainWindowStyle}"
+        AllowDrop="True"
+        PreviewKeyDown="OnPreviewKeyDown"
+        MouseWheel="OnMouseWheel"
+        MouseMove="OnMouseActivity"
+        DragOver="OnDragOver"
+        Drop="OnDrop">
+
+    <Window.Resources>
+        <conv:VisibilityConverter x:Key="VisibleWhen" />
+        <conv:VisibilityConverter x:Key="CollapsedWhen" Invert="True" />
+        <conv:RowNumberConverter x:Key="RowNumber" />
+        <conv:EnumMatchConverter x:Key="EnumMatch" />
+
+        <Style x:Key="LibraryTab" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Margin" Value="0,0,5,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Chip" CornerRadius="8" Padding="9,4" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LibraryLetterButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+            <Setter Property="FontSize" Value="9.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chip" CornerRadius="5" Padding="4,2" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid ClipToBounds="False">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <!-- The window is chrome-less in every mode, so the caption bar lives in the app. -->
+        <Border x:Name="TitleBar" Grid.ColumnSpan="2" Height="44" Background="Transparent"
+                MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Grid Margin="14,0,8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <Image Source="/Assets/VelaMedia.png" Width="16" Height="16"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Style="{StaticResource OverlineText}" Text="VELA-MEDIA" FontSize="10"
+                               Margin="7,1,0,0" />
+                </StackPanel>
+
+                <TextBlock Grid.Column="1" Style="{StaticResource MutedText}" FontSize="11.5"
+                           Text="{Binding WindowTitle}" TextTrimming="CharacterEllipsis"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0"
+                           IsHitTestVisible="False"
+                           Visibility="{Binding HasMedia, Converter={StaticResource VisibleWhen}}" />
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{DynamicResource SmallIconButton}" Tag="WindowMin" Click="WindowMinimize_Click"
+                            AutomationProperties.Name="Minimize window" ToolTip="Minimize" />
+                    <Button x:Name="CaptionMaximizeButton" Style="{DynamicResource SmallIconButton}" Tag="WindowMax"
+                            Click="WindowMaximize_Click" Margin="3,0"
+                            AutomationProperties.Name="Maximize window" ToolTip="Maximize" />
+                    <Button Style="{DynamicResource SmallIconButton}" Tag="Close" Click="WindowClose_Click"
+                            AutomationProperties.Name="Close window" ToolTip="Close" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <vlc:VideoView x:Name="VideoView" Grid.Row="1" Grid.ColumnSpan="1" Background="Black" Loaded="VideoView_Loaded">
+            <!-- Opaque until a video frame is showing, since the native host behind it paints system gray.
+                 Never fully Transparent: fully transparent pixels in the overlay window are click-through. -->
+            <Grid x:Name="VideoOverlay"
+                  AllowDrop="True"
+                  Loaded="VideoOverlay_Loaded"
+                  MouseLeftButtonDown="VideoOverlay_MouseLeftButtonDown"
+                  MouseEnter="VideoOverlay_MouseEnter"
+                  MouseLeave="VideoOverlay_MouseLeave"
+                  MouseMove="OnMouseActivity"
+                  MouseWheel="OnMouseWheel"
+                  DragOver="OnDragOver"
+                  Drop="OnDrop">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsVideoVisible}" Value="True">
+                                <Setter Property="Background" Value="#01000000" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+
+                <!-- Aurora backdrop: a soft accent glow over a deep gradient, only while nothing is playing. -->
+                <Grid IsHitTestVisible="False"
+                      Background="{DynamicResource WindowGradientBrush}"
+                      Visibility="{Binding IsVideoVisible, Converter={StaticResource CollapsedWhen}}">
+                    <Ellipse Width="980" Height="640" HorizontalAlignment="Center" VerticalAlignment="Top"
+                             Margin="0,-300,0,0" Fill="{DynamicResource AccentGlowBrush}"
+                             Opacity="{DynamicResource WelcomeHaloOpacity}" />
+                    <Ellipse Width="720" Height="520" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                             Margin="0,0,-260,-280" Fill="{DynamicResource AccentGlowBrush}" Opacity="0.35" />
+                </Grid>
+
+                <!-- Neo window tuning: hairline corner ticks; Classic and Aurora collapse this. -->
+                <Grid IsHitTestVisible="False" Opacity="0.85" Visibility="{DynamicResource CornerTicksVisibility}">
+                    <Border Width="22" Height="2" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Background="{DynamicResource AccentBrush}" />
+                    <Border Width="2" Height="22" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Background="{DynamicResource AccentBrush}" />
+                    <Border Width="22" Height="2" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Background="{DynamicResource AccentBrush}" />
+                    <Border Width="2" Height="22" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Background="{DynamicResource AccentBrush}" />
+                    <Border Width="22" Height="2" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                            Background="{DynamicResource AccentBrush}" />
+                    <Border Width="2" Height="22" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                            Background="{DynamicResource AccentBrush}" />
+                    <Border Width="22" Height="2" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            Background="{DynamicResource AccentBrush}" />
+                    <Border Width="2" Height="22" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            Background="{DynamicResource AccentBrush}" />
+                </Grid>
+
+                <!-- Drag handle for the borderless main window; the mini player drags from anywhere. -->
+                <Border x:Name="DragStrip" Height="36" VerticalAlignment="Top" Background="Transparent"
+                        Visibility="Collapsed" ToolTip="Drag to move · double-click to maximize"
+                        MouseLeftButtonDown="DragStrip_MouseLeftButtonDown" />
+
+                <StackPanel VerticalAlignment="Center"
+                            Visibility="{Binding IsMiniPlayer, Converter={StaticResource CollapsedWhen}}">
+                    <!-- Welcome: brand mark, headline, call to action and recent files. -->
+                    <StackPanel HorizontalAlignment="Center" Margin="0,6"
+                                Visibility="{Binding HasMedia, Converter={StaticResource CollapsedWhen}}">
+                        <Grid Width="112" Height="112" HorizontalAlignment="Center">
+                            <Ellipse Fill="{DynamicResource AccentGlowBrush}" />
+                            <Border Width="92" Height="92" CornerRadius="27"
+                                    Background="{DynamicResource SurfaceElevatedBrush}"
+                                    BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="28" ShadowDepth="7" Direction="270" Opacity="0.45" Color="Black" />
+                                </Border.Effect>
+                                <Image Source="/Assets/VelaMedia.png" Width="56" Height="56"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource OverlineText}" Text="VELA MEDIA"
+                                   HorizontalAlignment="Center" Margin="0,12,0,0" />
+                        <TextBlock Style="{StaticResource DisplayText}" Text="Everything plays here."
+                                   FontSize="27" LineHeight="33" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,5,0,0"
+                                   HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="460"
+                                   Text="Drop a video, a song, or a whole folder. VELA takes it from there." />
+
+                        <Button Style="{StaticResource HeroButton}" Margin="0,14,0,0" HorizontalAlignment="Center"
+                                Command="{Binding OpenFileCommand}" AutomationProperties.Name="Open files">
+                            <StackPanel Orientation="Horizontal">
+                                <controls:IconShape Icon="OpenFolder" Width="16" Height="16"
+                                                    Foreground="{DynamicResource OnAccentBrush}"
+                                                    VerticalAlignment="Center" />
+                                <TextBlock Text="Open files" Margin="9,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Style="{StaticResource MutedText}" Text="{Binding OpenHint}"
+                                   FontSize="11" HorizontalAlignment="Center" Margin="0,7,0,0" />
+
+                        <Border Style="{StaticResource CardBorder}" Width="500" Margin="0,16,0,0" Padding="9,7,9,9"
+                                Visibility="{Binding HasRecent, Converter={StaticResource VisibleWhen}}">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.35" Color="Black" />
+                            </Border.Effect>
+                            <StackPanel>
+                                <DockPanel Margin="8,1,8,5">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource TextLinkButton}" Content="Clear"
+                                            Command="{Binding ClearRecentCommand}" ToolTip="Clear recent files" />
+                                    <TextBlock Style="{StaticResource OverlineText}" Text="RECENTLY PLAYED" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <ScrollViewer MaxHeight="168" VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <ItemsControl ItemsSource="{Binding WelcomeRecentEntries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:RecentEntry">
+                                                <Button Style="{StaticResource ListRowButton}" Padding="8,5" ToolTip="{Binding Source}"
+                                                        Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding Source}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Width="30" Height="30" CornerRadius="9"
+                                                                Background="{DynamicResource AccentSoftBrush}"
+                                                                VerticalAlignment="Center">
+                                                            <controls:IconShape Icon="Recent" Width="14" Height="14"
+                                                                                Foreground="{DynamicResource AccentHoverBrush}"
+                                                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
+                                                            <TextBlock Style="{StaticResource BaseText}" Text="{Binding Title}"
+                                                                       FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Style="{StaticResource MutedText}" Text="{Binding Location}"
+                                                                       FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Now playing: the visualizer sits behind the art and text, so the panel reads as one stage. -->
+                    <Grid Visibility="{Binding IsAudioOnly, Converter={StaticResource VisibleWhen}}">
+                        <controls:SpectrumView IsActive="{Binding IsVisualizerActive}"
+                                               Visualizer="{Binding EffectiveVisualizer}"
+                                               Spectrum="{Binding Spectrum}"
+                                               AccentBrush="{DynamicResource VisualizerBrush}"
+                                               AutomationProperties.Name="Audio visualizer" />
+                        <StackPanel HorizontalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Rectangle Width="16" Height="2" RadiusX="1" RadiusY="1" VerticalAlignment="Center"
+                                       Fill="{DynamicResource AccentGradientBrush}" />
+                            <TextBlock Style="{StaticResource OverlineText}" Text="NOW PLAYING" Margin="8,0,0,0" />
+                        </StackPanel>
+
+                        <Grid Width="284" Height="284" Margin="0,14,0,0">
+                            <Ellipse Width="252" Height="252" Fill="{DynamicResource AccentGlowBrush}" />
+                            <Border Width="236" Height="236" CornerRadius="24"
+                                    Background="{DynamicResource SurfaceGradientBrush}"
+                                    BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="34" ShadowDepth="10" Direction="270" Opacity="0.5" Color="Black" />
+                                </Border.Effect>
+                                <Grid ClipToBounds="True">
+                                    <Image Source="{Binding CoverArt}" Stretch="UniformToFill"
+                                           RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <Border CornerRadius="24"
+                                            Visibility="{Binding CoverArt, Converter={StaticResource CollapsedWhen}}">
+                                        <Grid>
+                                            <Ellipse Width="132" Height="132" Fill="{DynamicResource AccentSoftBrush}" />
+                                            <controls:IconShape Icon="MusicNote" Width="72" Height="72"
+                                                                Foreground="{DynamicResource AccentHoverBrush}"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource DisplayText}" Text="{Binding AudioTitle}"
+                                   FontSize="26" LineHeight="32" Margin="0,16,0,0" HorizontalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="620" />
+                        <TextBlock Style="{StaticResource MutedText}" Text="{Binding Metadata.Artist}" FontSize="14"
+                                   Margin="0,3,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   MaxWidth="620"
+                                   Visibility="{Binding Metadata.Artist, Converter={StaticResource VisibleWhen}}" />
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                            <Border Style="{StaticResource ChipBorder}"
+                                    Visibility="{Binding Metadata.Album, Converter={StaticResource VisibleWhen}}">
+                                <TextBlock Style="{StaticResource ChipText}" Text="{Binding Metadata.Album}"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                            </Border>
+                            <Border Style="{StaticResource ChipBorder}" Margin="8,0,0,0">
+                                <TextBlock Style="{StaticResource ChipText}" Text="{Binding DurationText}"
+                                           Typography.NumeralAlignment="Tabular" />
+                            </Border>
+                        </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,26,0,0"
+                        Padding="16,11" CornerRadius="12" Background="{DynamicResource SurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1"
+                        Visibility="{Binding ErrorMessage, Converter={StaticResource VisibleWhen}}">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.45" Color="Black" />
+                    </Border.Effect>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="4" CornerRadius="2" Background="{DynamicResource ErrorBrush}" Margin="0,1,12,1" />
+                        <TextBlock Style="{StaticResource BaseText}" Text="{Binding ErrorMessage}"
+                                   AutomationProperties.LiveSetting="Assertive"
+                                   TextWrapping="Wrap" MaxWidth="520" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,132"
+                        Visibility="{Binding ToastMessage, Converter={StaticResource VisibleWhen}}">
+                    <Border.RenderTransform>
+                        <TranslateTransform />
+                    </Border.RenderTransform>
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource ToastCard}">
+                            <Setter Property="Opacity" Value="1" />
+                            <Style.Triggers>
+                                <Trigger Property="IsVisible" Value="True">
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                 From="0" To="1" Duration="0:0:0.16" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                                 From="8" To="0" Duration="0:0:0.16" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource BaseText}" Text="{Binding ToastMessage}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="520" VerticalAlignment="Center" />
+                        <Button Style="{StaticResource TextLinkButton}" Content="{Binding ToastAction}"
+                                Command="{Binding RunToastActionCommand}" Margin="16,0,0,0"
+                                Foreground="{DynamicResource AccentHoverBrush}"
+                                Visibility="{Binding ToastAction, Converter={StaticResource VisibleWhen}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Bars inside the overlay paint above the native video surface; the same bars
+                     placed in the window grid would be hidden behind it (airspace). -->
+                <Border x:Name="FullscreenBar" VerticalAlignment="Bottom"
+                        Style="{DynamicResource FullscreenBarStyle}"
+                        Visibility="Collapsed">
+                    <controls:PlayerControls x:Name="FullscreenControls" TabNavigation="True" />
+                </Border>
+
+                <Border x:Name="MiniBar" VerticalAlignment="Bottom"
+                        Style="{DynamicResource MiniBarStyle}"
+                        Visibility="{Binding IsMiniPlayer, Converter={StaticResource VisibleWhen}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{DynamicResource IconButton}" Command="{Binding TogglePlayPauseCommand}"
+                                Tag="{Binding PlayIcon}" Margin="0"
+                                input:ShortcutTooltip.Label="Play / pause"
+                                input:ShortcutTooltip.Command="{x:Static core:PlayerCommand.TogglePlayPause}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,8,0">
+                            <TextBlock Style="{StaticResource BaseText}" Text="{Binding CurrentMedia.Title}"
+                                       FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Style="{StaticResource TimeText}" FontSize="10.5" Margin="0,1,0,0">
+                                <Run Text="{Binding PositionText, Mode=OneWay}" />
+                                <Run Text=" / " />
+                                <Run Text="{Binding DurationText, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                        <Button Grid.Column="2" Style="{DynamicResource SmallIconButton}" Tag="Fullscreen"
+                                Margin="0,0,6,0" Command="{Binding ToggleFullscreenCommand}" IsEnabled="{Binding HasMedia}"
+                                AutomationProperties.Name="Fullscreen"
+                                input:ShortcutTooltip.Label="Fullscreen"
+                                input:ShortcutTooltip.Command="{x:Static core:PlayerCommand.ToggleFullscreen}" />
+                        <Button Grid.Column="3" Style="{DynamicResource SmallIconButton}" Tag="Restore"
+                                Command="{Binding ToggleMiniPlayerCommand}"
+                                AutomationProperties.Name="Back to the full player"
+                                input:ShortcutTooltip.Label="Back to the full player"
+                                input:ShortcutTooltip.Command="{x:Static core:PlayerCommand.ToggleMiniPlayer}" />
+                    </Grid>
+                </Border>
+
+                <!-- Window controls for the chrome-less states, shown while the pointer is over the window.
+                     Hover is tracked in code-behind: ElementName bindings inside style triggers do not resolve. -->
+                <StackPanel x:Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right"
+                            VerticalAlignment="Top" Margin="0,8,10,0" Visibility="Collapsed">
+                    <Button Style="{DynamicResource SmallIconButton}" Tag="WindowMin" Click="WindowMinimize_Click"
+                            AutomationProperties.Name="Minimize window" ToolTip="Minimize" />
+                    <Button x:Name="MaximizeButton" Style="{DynamicResource SmallIconButton}" Tag="WindowMax"
+                            Click="WindowMaximize_Click" AutomationProperties.Name="Maximize window" ToolTip="Maximize" />
+                    <Button Style="{DynamicResource SmallIconButton}" Tag="Close" Click="WindowClose_Click"
+                            AutomationProperties.Name="Close window" ToolTip="Close" />
+                </StackPanel>
+            </Grid>
+        </vlc:VideoView>
+
+        <Border x:Name="QueuePanel" Grid.Row="1" Grid.Column="1" Style="{DynamicResource QueuePanelStyle}"
+                Visibility="{Binding IsQueueVisible, Converter={StaticResource VisibleWhen}}"
+                AllowDrop="True" DragOver="OnDragOver" Drop="QueuePanel_Drop">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Margin="18,16,12,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource OverlineText}" Text="UP NEXT" />
+                        <TextBlock Style="{StaticResource MutedText}" Text="{Binding QueueSummary}" FontSize="11"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource TextLinkButton}" Content="Clear" Margin="0,0,12,0"
+                            Command="{Binding ClearQueueCommand}" ToolTip="Remove everything except what's playing" />
+                    <Button Grid.Column="2" Style="{DynamicResource SmallIconButton}" Tag="Close"
+                            Command="{Binding ToggleQueueCommand}"
+                            input:ShortcutTooltip.Label="Close queue"
+                            input:ShortcutTooltip.Command="{x:Static core:PlayerCommand.ToggleQueue}" />
+                </Grid>
+
+                <StackPanel Grid.Row="1" Margin="24,18,24,8" VerticalAlignment="Top"
+                            Visibility="{Binding QueueEntries.Count, Converter={StaticResource CollapsedWhen}}">
+                    <Border Width="46" Height="46" CornerRadius="15" HorizontalAlignment="Center"
+                            Background="{DynamicResource AccentSoftBrush}">
+                        <controls:IconShape Icon="Queue" Width="22" Height="22"
+                                            Foreground="{DynamicResource AccentHoverBrush}"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,12,0,0" TextWrapping="Wrap"
+                               TextAlignment="Center" FontSize="12"
+                               Text="Your queue is empty. Drop files here to line them up." />
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              Padding="8,0,4,10" Focusable="False">
+                    <ItemsControl x:Name="QueueList" ItemsSource="{Binding QueueEntries}" AlternationCount="10000"
+                                  AllowDrop="True"
+                                  PreviewMouseLeftButtonDown="QueueList_PreviewMouseLeftButtonDown"
+                                  PreviewMouseMove="QueueList_PreviewMouseMove"
+                                  DragOver="QueueList_DragOver"
+                                  Drop="QueueList_Drop">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:QueueEntryViewModel">
+                                <Button Style="{StaticResource ListRowButton}" Padding="3,1" ToolTip="{Binding Source}"
+                                        Command="{Binding DataContext.PlayQueueEntryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}">
+                                    <Border x:Name="Row" Background="Transparent" CornerRadius="8" Padding="0,4">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="4" />
+                                                <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="CurrentBar" Width="3" Height="20" CornerRadius="1.5"
+                                                    Background="{DynamicResource AccentGradientBrush}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                    Visibility="Hidden" />
+                                            <Grid Grid.Column="1">
+                                                <TextBlock x:Name="Number" Style="{StaticResource MutedText}" FontSize="11"
+                                                           Text="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter, AncestorLevel=2}, Converter={StaticResource RowNumber}}"
+                                                           Typography.NumeralAlignment="Tabular"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <controls:IconShape x:Name="NowPlaying" Icon="Play" Width="10" Height="10"
+                                                                    Foreground="{DynamicResource AccentHoverBrush}"
+                                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                    Visibility="Hidden" />
+                                            </Grid>
+                                            <TextBlock x:Name="RowTitle" Grid.Column="2" Style="{StaticResource BaseText}"
+                                                       Text="{Binding Title}" FontSize="12.5" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" Margin="2,0,8,0" />
+                                            <Button x:Name="RemoveButton" Grid.Column="3" Style="{DynamicResource SmallIconButton}"
+                                                    Tag="Remove" Visibility="Hidden" ToolTip="Remove from queue"
+                                                    AutomationProperties.Name="Remove from queue"
+                                                    Command="{Binding DataContext.RemoveQueueEntryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </Button>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                        <Setter TargetName="CurrentBar" Property="Visibility" Value="Visible" />
+                                        <Setter TargetName="NowPlaying" Property="Visibility" Value="Visible" />
+                                        <Setter TargetName="Number" Property="Visibility" Value="Hidden" />
+                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                        <Setter TargetName="RowTitle" Property="Foreground" Value="{DynamicResource AccentHoverBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsMouseOver, ElementName=Row}" Value="True">
+                                        <Setter TargetName="RemoveButton" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <Border x:Name="LibraryPanel" Grid.Row="1" Grid.Column="1" Style="{DynamicResource QueuePanelStyle}"
+                Visibility="{Binding IsLibraryVisible, Converter={StaticResource VisibleWhen}}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Margin="18,16,12,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource OverlineText}" Text="LIBRARY" />
+                        <TextBlock Style="{StaticResource MutedText}" Text="{Binding LibrarySummary}" FontSize="11"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{DynamicResource SmallIconButton}" Tag="Close"
+                            Command="{Binding ToggleLibraryCommand}"
+                            input:ShortcutTooltip.Label="Close library"
+                            input:ShortcutTooltip.Command="{x:Static core:PlayerCommand.ToggleLibrary}" />
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="14,6,14,8">
+                    <TextBox Style="{StaticResource SearchBox}"
+                             Text="{Binding LibrarySearch, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Search the library" />
+                    <TextBlock IsHitTestVisible="False" Margin="11,0,0,0" VerticalAlignment="Center"
+                               Style="{StaticResource MutedText}" FontSize="12"
+                               Text="Search titles, artists, albums"
+                               Visibility="{Binding LibrarySearch, Converter={StaticResource CollapsedWhen}}" />
+                </Grid>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="14,0,14,4">
+                    <RadioButton Style="{StaticResource LibraryTab}" Content="Songs"
+                                 IsChecked="{Binding LibraryGroup, Mode=TwoWay, Converter={StaticResource EnumMatch}, ConverterParameter=Songs}" />
+                    <RadioButton Style="{StaticResource LibraryTab}" Content="Artists"
+                                 IsChecked="{Binding LibraryGroup, Mode=TwoWay, Converter={StaticResource EnumMatch}, ConverterParameter=Artists}" />
+                    <RadioButton Style="{StaticResource LibraryTab}" Content="Albums"
+                                 IsChecked="{Binding LibraryGroup, Mode=TwoWay, Converter={StaticResource EnumMatch}, ConverterParameter=Albums}" />
+                    <RadioButton Style="{StaticResource LibraryTab}" Content="Folders"
+                                 IsChecked="{Binding LibraryGroup, Mode=TwoWay, Converter={StaticResource EnumMatch}, ConverterParameter=Folders}" />
+                </StackPanel>
+
+                <Grid Grid.Row="3" Margin="14,0,8,4">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <RadioButton Style="{StaticResource LibraryTab}" Content="All" AutomationProperties.Name="All media"
+                                     IsChecked="{Binding LibraryFilter, Mode=TwoWay, Converter={StaticResource EnumMatch}, ConverterParameter=All}" />
+                        <RadioButton Style="{StaticResource LibraryTab}" Content="Music" AutomationProperties.Name="Music only"
+                                     IsChecked="{Binding LibraryFilter, Mode=TwoWay, Converter={StaticResource EnumMatch}, ConverterParameter=Music}" />
+                        <RadioButton Style="{StaticResource LibraryTab}" Content="Videos" AutomationProperties.Name="Videos only"
+                                     IsChecked="{Binding LibraryFilter, Mode=TwoWay, Converter={StaticResource EnumMatch}, ConverterParameter=Videos}" />
+                    </StackPanel>
+                    <Button x:Name="LibrarySortButton" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Style="{StaticResource TextLinkButton}" FontSize="11" Click="LibrarySort_Click"
+                            AutomationProperties.Name="Sort the library" ToolTip="Sort the library">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Title" Tag="Title" Click="LibrarySortItem_Click" />
+                                <MenuItem Header="Artist" Tag="Artist" Click="LibrarySortItem_Click" />
+                                <MenuItem Header="Duration" Tag="Duration" Click="LibrarySortItem_Click" />
+                                <MenuItem Header="Recently added" Tag="Newest" Click="LibrarySortItem_Click" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Sort: " />
+                            <TextBlock Text="{Binding LibrarySortLabel}" />
+                            <controls:IconShape Icon="ChevronUp" Width="9" Height="9" Margin="4,0,0,0"
+                                                VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                <controls:IconShape.RenderTransform>
+                                    <RotateTransform Angle="180" />
+                                </controls:IconShape.RenderTransform>
+                            </controls:IconShape>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <ItemsControl Grid.Row="4" Margin="14,0,12,2" ItemsSource="{Binding LibraryJumpLetters}"
+                              AutomationProperties.Name="Jump to letter"
+                              Visibility="{Binding HasLibraryJump, Converter={StaticResource VisibleWhen}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource LibraryLetterButton}" Content="{Binding}" Click="LibraryJump_Click" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Grid.Row="5" Margin="24,16,24,8" VerticalAlignment="Top"
+                            Visibility="{Binding HasLibraryItems, Converter={StaticResource CollapsedWhen}}">
+                    <Border Width="46" Height="46" CornerRadius="15" HorizontalAlignment="Center"
+                            Background="{DynamicResource AccentSoftBrush}">
+                        <controls:IconShape Icon="Library" Width="22" Height="22"
+                                            Foreground="{DynamicResource AccentHoverBrush}"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,12,0,0" TextWrapping="Wrap"
+                               TextAlignment="Center" FontSize="12"
+                               Text="Point the library at a folder of movies and music. VELA indexes it and keeps it fresh on each launch."
+                               Visibility="{Binding HasLibraryFolders, Converter={StaticResource CollapsedWhen}}" />
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,12,0,0" TextWrapping="Wrap"
+                               TextAlignment="Center" FontSize="12"
+                               Text="Nothing indexed yet. Add media to your folders, or rescan."
+                               Visibility="{Binding HasLibraryFolders, Converter={StaticResource VisibleWhen}}" />
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="5" x:Name="LibraryScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              Padding="8,0,4,8" Focusable="False">
+                    <ItemsControl x:Name="LibraryItems" ItemsSource="{Binding LibraryView}">
+                        <ItemsControl.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="8,10,8,3">
+                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource MutedText}"
+                                                       FontSize="10.5" VerticalAlignment="Bottom"
+                                                       Typography.NumeralAlignment="Tabular"
+                                                       Text="{Binding ItemCount}" />
+                                            <TextBlock Style="{StaticResource OverlineText}" Text="{Binding Name}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ItemsControl.GroupStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:LibraryEntryViewModel">
+                                <Button Style="{StaticResource ListRowButton}" Padding="4,2" ToolTip="{Binding Source}"
+                                        AutomationProperties.Name="{Binding Title}"
+                                        Command="{Binding DataContext.PlayLibraryEntryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="30" Height="30" CornerRadius="8" VerticalAlignment="Center"
+                                                Background="{DynamicResource AccentSoftBrush}" ClipToBounds="True">
+                                            <Grid>
+                                                <controls:IconShape Icon="{Binding Icon}" Width="13" Height="13"
+                                                                    Foreground="{DynamicResource AccentHoverBrush}"
+                                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                    Visibility="{Binding HasArtwork, Converter={StaticResource CollapsedWhen}}" />
+                                                <Image Source="{Binding Artwork}" Stretch="UniformToFill"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                                       Visibility="{Binding HasArtwork, Converter={StaticResource VisibleWhen}}" />
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="9,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource BaseText}" Text="{Binding Title}" FontSize="12.5"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource MutedText}" Text="{Binding Subtitle}"
+                                                       FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource TimeText}"
+                                                   Text="{Binding DurationText}" FontSize="10.5" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <Border Grid.Row="6" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0"
+                        Padding="14,7,14,9">
+                    <DockPanel LastChildFill="False">
+                        <Button DockPanel.Dock="Left" Style="{StaticResource TextLinkButton}" Content="Add folder…"
+                                Command="{Binding AddLibraryFolderCommand}" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource TextLinkButton}" Content="Rescan"
+                                Command="{Binding RescanLibraryCommand}" />
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="10.5" VerticalAlignment="Center"
+                                   Margin="10,0" Text="Scanning…"
+                                   Visibility="{Binding IsLibraryScanning, Converter={StaticResource VisibleWhen}}" />
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Border x:Name="ControlBar" Style="{DynamicResource ControlBarStyle}">
+            <controls:PlayerControls x:Name="DockedControls" />
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Amber is light enough to need dark glyphs on top of it. -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#E09A33" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#EFAF4E" />
+    <SolidColorBrush x:Key="VisualizerBrush" Color="#AF7828" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#221605" />
+    <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#F7C563" Offset="0" />
+        <GradientStop Color="#E8A640" Offset="0.5" />
+        <GradientStop Color="#C07F20" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#2EE09A33" />
+    <RadialGradientBrush x:Key="AccentGlowBrush">
+        <GradientStop Color="#4DF2B24C" Offset="0" />
+        <GradientStop Color="#1AE09A33" Offset="0.55" />
+        <GradientStop Color="#00E09A33" Offset="1" />
+    </RadialGradientBrush>
+
+</ResourceDictionary>
